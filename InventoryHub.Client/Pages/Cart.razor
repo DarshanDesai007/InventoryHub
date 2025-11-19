@@ -1,0 +1,81 @@
+@page "/cart"
+@inject CartApiClient CartApi
+
+<h3>Shopping Cart</h3>
+
+@if (cart == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!cart.Items.Any())
+{
+    <p>Your cart is empty.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Total</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in cart.Items)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@item.UnitPrice.ToString("C")</td>
+                    <td>
+                        <input type="number" min="1" value="@item.Quantity" @onchange="@(e => UpdateQuantity(item, e))" />
+                    </td>
+                    <td>@item.TotalPrice.ToString("C")</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" @onclick="() => RemoveItem(item)">Remove</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                <td><strong>@cart.TotalPrice.ToString("C")</strong></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button class="btn btn-warning" @onclick="ClearCart">Clear Cart</button>
+}
+
+@code {
+    private CartSummaryDto? cart;
+
+    protected override async Task OnInitializedAsync()
+    {
+        cart = await CartApi.GetCartAsync();
+    }
+
+    private async Task UpdateQuantity(CartItemDto item, ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int quantity))
+        {
+            item.Quantity = quantity;
+            cart = await CartApi.UpdateQuantityAsync(item);
+        }
+    }
+
+    private async Task RemoveItem(CartItemDto item)
+    {
+        item.Quantity = 0;
+        cart = await CartApi.UpdateQuantityAsync(item);
+    }
+
+    private async Task ClearCart()
+    {
+        cart = await CartApi.ClearCartAsync();
+    }
+}

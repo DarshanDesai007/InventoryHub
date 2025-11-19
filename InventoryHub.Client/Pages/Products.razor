@@ -1,0 +1,48 @@
+@page "/products"
+@inject ProductsApiClient ProductsApi
+@inject CartApiClient CartApi
+
+<h3>Products</h3>
+
+@if (products == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        @foreach (var product in products)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">@product.Name</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">@product.Sku</h6>
+                        <p class="card-text">Price: @product.UnitPrice.ToString("C")</p>
+                        <p class="card-text">Stock: @product.StockQuantity</p>
+                        <button class="btn btn-primary" @onclick="() => AddToCart(product)">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ProductDto>? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await ProductsApi.GetProductsAsync();
+    }
+
+    private async Task AddToCart(ProductDto product)
+    {
+        var cartItem = new CartItemDto
+        {
+            ProductId = product.Id,
+            Quantity = 1
+        };
+        await CartApi.AddToCartAsync(cartItem);
+    }
+}
